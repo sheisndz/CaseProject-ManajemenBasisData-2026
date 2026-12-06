@@ -1,0 +1,107 @@
+services:
+  mysql-source:
+    image: mysql:8.0
+    container_name: mysql-source
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword123}
+      MYSQL_DATABASE: olist_db
+    ports:
+      - "3307:3306"
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --local-infile=1
+      - --slow_query_log=ON
+      - --long_query_time=1
+      - --log_output=TABLE,FILE
+      - --event_scheduler=ON
+      - --performance_schema=ON
+    volumes:
+      - source_data:/var/lib/mysql
+      - ./dataset:/var/lib/mysql-files/dataset
+      - ./backups:/backups
+    networks:
+      - db_net
+
+  mysql-replica:
+    image: mysql:8.0
+    container_name: mysql-replica
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword123}
+    ports:
+      - "3308:3306"
+    command:
+      - --server-id=2
+      - --relay-log=relay-bin
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --read-only=ON
+    volumes:
+      - replica_data:/var/lib/mysql
+    networks:
+      - db_net
+
+  exporter-source:
+    image: prom/mysqld-exporter
+    container_name: exporter-source
+    restart: unless-stopped
+    command: --config.my-cnf=/cfg/.my.cnf
+    volumes:
+      - ./monitoring/exporter/source.cnf:/cfg/.my.cnf:ro
+    ports:
+      - "9104:9104"
+    depends_on: [mysql-source]
+    networks: [db_net]
+
+  exporter-replica:
+    image: prom/mysqld-exporter
+    container_name: exporter-replica
+    restart: unless-stopped
+    command: --config.my-cnf=/cfg/.my.cnf
+    volumes:
+      - ./monitoring/exporter/replica.cnf:/cfg/.my.cnf:ro
+    ports:
+      - "9105:9104"
+    depends_on: [mysql-replica]
+    networks: [db_net]
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on: [exporter-source, exporter-replica]
+    networks: [db_net]
+
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-admin}
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+    networks: [db_net]
+
+volumes:
+  source_data:
+  replica_data:
+  grafana_data:
+
+networks:
+  db_net:

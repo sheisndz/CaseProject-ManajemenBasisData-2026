@@ -1,0 +1,10 @@
+# Backup & dump database berukuran besar (>100 MB, melebihi batas GitHub)
+backups/*.sql
+sql/Dump*.sql
+
+# Kredensial lokal
+.env
+
+# File sistem & editor
+.DS_Store
+Thumbs.db

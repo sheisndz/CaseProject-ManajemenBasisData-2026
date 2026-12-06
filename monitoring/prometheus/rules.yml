@@ -1,0 +1,38 @@
+groups:
+  - name: mysql-alerts
+    rules:
+      - alert: KoneksiTinggi
+        expr: mysql_global_status_threads_connected / mysql_global_variables_max_connections > 0.8
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Koneksi aktif > 80% max_connections ({{ $labels.job }})"
+          description: "Rasio koneksi aktif pada {{ $labels.instance }} melebihi 80% dari max_connections."
+
+      - alert: SlowQueryBertambah
+        expr: increase(mysql_global_status_slow_queries[5m]) > 5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow query bertambah > 5 dalam 5 menit ({{ $labels.job }})"
+          description: "Terdeteksi lebih dari 5 slow query dalam 5 menit terakhir pada {{ $labels.instance }}."
+
+      - alert: ReplikasiTerhenti
+        expr: mysql_slave_status_slave_sql_running{job="mysql-replica"} == 0 or mysql_slave_status_slave_io_running{job="mysql-replica"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Thread replikasi berhenti pada {{ $labels.instance }}"
+          description: "Replica IO thread atau SQL thread berhenti. Periksa SHOW REPLICA STATUS."
+
+      - alert: InstanceMati
+        expr: mysql_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "MySQL tidak dapat dihubungi ({{ $labels.job }})"
+          description: "Exporter tidak dapat menghubungi instance MySQL {{ $labels.instance }} selama lebih dari 30 detik."
