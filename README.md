@@ -89,6 +89,10 @@ Tunggu sekitar 20–30 detik hingga keenam container berstatus `Up`:
 
 ### 3. Inisialisasi Basis Data (`olist_db`)
 
+> **Catatan Path Dataset (`sql/2-Impor.sql`):**
+> Skrip `sql/2-Impor.sql` sudah diarahkan ke `/var/lib/mysql-files/dataset/` (sesuai volume mount `./dataset` pada `docker-compose.yml`), sehingga dapat langsung dijalankan lewat Docker (`docker exec`) di perangkat mana pun tanpa mengubah path.
+> Jika Anda menjalankan `sql/2-Impor.sql` dari aplikasi GUI lokal (DBeaver / MySQL Workbench), ganti `/var/lib/mysql-files/dataset/` menjadi path absolut folder `dataset/` di komputer Anda (gunakan garis miring `/`, misalnya `C:/Users/<nama>/CaseProject/dataset/`).
+
 Jalankan skrip SQL secara berurutan pada `mysql-source`:
 
 ```powershell
